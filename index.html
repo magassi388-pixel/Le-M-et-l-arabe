@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#534AB7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LeM et l'arabe">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>LeM et l'arabe</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F8F7FF; color: #1a1a2e; min-height: 100dvh; max-width: 430px; margin: 0 auto; }
+
+  .screen { display: none; min-height: 100dvh; padding: 0 16px 32px; }
+  .screen.active { display: block; }
+
+  .top-bar { padding: 52px 0 20px; display: flex; align-items: center; justify-content: space-between; }
+  .top-bar h1 { font-size: 22px; font-weight: 600; color: #1a1a2e; }
+  .top-bar .back-btn { background: none; border: none; font-size: 15px; color: #534AB7; cursor: pointer; padding: 4px 0; }
+
+  .card { background: white; border-radius: 16px; padding: 16px 20px; margin-bottom: 12px; border: 1px solid #EEEDFE; }
+  .card-purple { background: #EEEDFE; border-color: #AFA9EC; }
+
+  .btn-primary { width: 100%; padding: 16px; background: #534AB7; color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; margin-top: 8px; letter-spacing: 0.3px; }
+  .btn-primary:active { transform: scale(0.97); background: #3C3489; }
+  .btn-outline { width: 100%; padding: 15px; background: transparent; color: #534AB7; border: 1.5px solid #534AB7; border-radius: 14px; font-size: 15px; font-weight: 500; cursor: pointer; margin-top: 10px; }
+  .btn-outline:active { background: #EEEDFE; }
+
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+  .stat-box { background: white; border-radius: 14px; padding: 14px; text-align: center; border: 1px solid #EEEDFE; }
+  .stat-num { font-size: 28px; font-weight: 700; color: #534AB7; }
+  .stat-label { font-size: 12px; color: #888; margin-top: 2px; }
+
+  .letter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .letter-cell { border-radius: 12px; padding: 10px 4px 8px; text-align: center; border: 1px solid #EEEDFE; background: #F8F7FF; transition: transform 0.1s; }
+  .letter-cell.mastered { background: #E1F5EE; border-color: #5DCAA5; }
+  .letter-cell.learning { background: #EEEDFE; border-color: #AFA9EC; }
+  .letter-cell.locked { opacity: 0.28; }
+  .letter-cell .ar { font-size: 22px; color: #534AB7; line-height: 1.2; }
+  .letter-cell.mastered .ar { color: #0F6E56; }
+  .letter-cell .nm { font-size: 10px; color: #888; margin-top: 3px; }
+
+  /* Quiz */
+  .progress-wrap { background: #EEEDFE; border-radius: 4px; height: 6px; margin-bottom: 20px; }
+  .progress-fill { background: #534AB7; border-radius: 4px; height: 6px; transition: width 0.4s ease; }
+
+  .q-header { display: flex; justify-content: space-between; align-items: center; padding: 52px 0 14px; }
+  .q-counter { font-size: 13px; color: #888; font-weight: 500; }
+  .q-tag { font-size: 11px; padding: 4px 10px; background: #EEEDFE; color: #3C3489; border-radius: 99px; font-weight: 600; }
+
+  .q-card { background: white; border-radius: 20px; padding: 28px 20px; text-align: center; margin-bottom: 18px; border: 1px solid #EEEDFE; }
+  .q-instruction { font-size: 13px; color: #888; margin-bottom: 8px; }
+  .q-arabic { font-size: 72px; color: #534AB7; line-height: 1.1; direction: rtl; }
+  .q-sub { font-size: 13px; color: #aaa; margin-top: 6px; direction: rtl; }
+
+  .option-btn { width: 100%; padding: 16px 14px; background: white; border: 1.5px solid #E8E6FF; border-radius: 14px; font-size: 15px; cursor: pointer; text-align: left; color: #1a1a2e; margin-bottom: 10px; display: block; transition: border-color 0.15s, background 0.15s; }
+  .option-btn:active { transform: scale(0.98); }
+  .option-btn.correct { background: #E1F5EE; border-color: #1D9E75; color: #085041; }
+  .option-btn.wrong { background: #FCEBEB; border-color: #E24B4A; color: #791F1F; }
+  .option-btn:disabled { cursor: default; }
+  .option-arabic { font-size: 24px; direction: rtl; display: block; text-align: center; }
+
+  .feedback { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; border-radius: 12px; padding: 0 14px; margin-bottom: 12px; text-align: center; }
+  .feedback.correct { background: #E1F5EE; color: #0F6E56; }
+  .feedback.wrong { background: #FCEBEB; color: #A32D2D; }
+
+  .next-btn { width: 100%; padding: 16px; background: #534AB7; color: white; border: none; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; display: none; }
+  .next-btn:active { background: #3C3489; transform: scale(0.97); }
+
+  /* Result */
+  .result-center { text-align: center; padding: 52px 0 24px; }
+  .result-icon { font-size: 52px; margin-bottom: 12px; }
+  .result-title { font-size: 24px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+  .result-sub { font-size: 14px; color: #888; }
+
+  .unlock-box { background: #EEEDFE; border-radius: 16px; padding: 20px; text-align: center; margin: 12px 0; }
+  .unlock-ar { font-size: 52px; color: #534AB7; }
+  .unlock-name { font-size: 14px; color: #3C3489; margin-top: 4px; font-weight: 500; }
+
+  /* Map */
+  .legend { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+  .legend span { font-size: 11px; padding: 3px 10px; border-radius: 99px; font-weight: 500; }
+  .leg-green { background: #E1F5EE; color: #085041; }
+  .leg-purple { background: #EEEDFE; color: #3C3489; }
+  .leg-gray { background: #F1EFE8; color: #5F5E5A; }
+</style>
+</head>
+<body>
+
+<!-- ACCUEIL -->
+<div class="screen active" id="home-screen">
+  <div class="top-bar">
+    <h1>LeM et l'arabe 🌙</h1>
+    <span id="home-streak-badge" style="font-size:13px;background:#FAEEDA;color:#633806;padding:4px 10px;border-radius:99px;font-weight:600;">🔥 <span id="streak-num">0</span>j</span>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat-box">
+      <div class="stat-num" id="home-mastered">0</div>
+      <div class="stat-label">lettres maîtrisées</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num" id="home-total">3</div>
+      <div class="stat-label">lettres débloquées</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <p style="font-size:12px;color:#888;margin-bottom:10px;font-weight:500;">Progression · <span id="home-pct">0</span>% de l'alphabet</p>
+    <div style="background:#EEEDFE;border-radius:4px;height:8px;"><div id="home-bar" style="background:#534AB7;border-radius:4px;height:8px;width:0%;transition:width 0.5s;"></div></div>
+    <div class="letter-grid" id="home-letter-grid" style="margin-top:14px;"></div>
+  </div>
+
+  <button class="btn-primary" onclick="startSession()">Commencer la session ▶</button>
+  <button class="btn-outline" onclick="showScreen('map-screen')">Voir toutes les lettres</button>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="quiz-screen">
+  <div class="q-header">
+    <span class="q-counter" id="q-counter">1 / 10</span>
+    <span class="q-tag" id="q-tag">Reconnaissance</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="q-progress" style="width:0%"></div></div>
+  <div class="q-card">
+    <p class="q-instruction" id="q-instruction">Quelle est cette lettre ?</p>
+    <div class="q-arabic" id="q-arabic">ب</div>
+    <div class="q-sub" id="q-sub"></div>
+  </div>
+  <div id="options-zone"></div>
+  <div class="feedback" id="feedback-zone" style="display:none;"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Continuer →</button>
+</div>
+
+<!-- RÉSULTATS -->
+<div class="screen" id="result-screen">
+  <div class="result-center">
+    <div class="result-icon" id="result-icon">⭐</div>
+    <div class="result-title" id="result-title">Session terminée !</div>
+    <div class="result-sub" id="result-sub">Reviens demain !</div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-num" id="res-score">0/10</div><div class="stat-label">bonnes réponses</div></div>
+    <div class="stat-box"><div class="stat-num" id="res-mastered">0</div><div class="stat-label">lettres maîtrisées</div></div>
+  </div>
+  <div id="result-extra"></div>
+  <button class="btn-primary" onclick="showScreen('home-screen'); refreshHome()">Retour à l'accueil</button>
+</div>
+
+<!-- CARTE DES LETTRES -->
+<div class="screen" id="map-screen">
+  <div class="top-bar">
+    <button class="back-btn" onclick="showScreen('home-screen')">← Retour</button>
+    <span style="font-size:16px;font-weight:600;">Les 28 lettres</span>
+    <span></span>
+  </div>
+  <div class="legend">
+    <span class="leg-green">✓ Maîtrisée</span>
+    <span class="leg-purple">En cours</span>
+    <span class="leg-gray">Verrouillée</span>
+  </div>
+  <div class="letter-grid" id="map-grid"></div>
+  <p style="font-size:12px;color:#aaa;text-align:center;margin-top:12px;">Une nouvelle lettre toutes les 2 sessions</p>
+</div>
+
+<script>
+const LETTERS = [
+  { ar:'ا', name:'Alif',  trans:'A long (ā)',              word:'اللّه',    wm:'Allah' },
+  { ar:'ب', name:'Bā',    trans:'B comme "bonjour"',        word:'بِسْم',   wm:'Au nom de' },
+  { ar:'ت', name:'Tā',    trans:'T comme "table"',          word:'تَوبَة',  wm:'repentir' },
+  { ar:'ث', name:'Thā',   trans:'Th (langue entre les dents)',word:'ثَواب', wm:'récompense' },
+  { ar:'ج', name:'Jīm',   trans:'J comme "jardin"',         word:'جَنَّة', wm:'paradis' },
+  { ar:'ح', name:'Ḥā',    trans:'H expiré (gorge)',         word:'حَمد',   wm:'louange' },
+  { ar:'خ', name:'Khā',   trans:'Kh guttural',              word:'خَير',   wm:'bien, bonté' },
+  { ar:'د', name:'Dāl',   trans:'D comme "dieu"',           word:'دُعاء',  wm:'supplication' },
+  { ar:'ذ', name:'Dhāl',  trans:'Dh (th anglais "the")',    word:'ذِكر',   wm:'rappel de Dieu' },
+  { ar:'ر', name:'Rā',    trans:'R roulé',                  word:'رَحمة',  wm:'miséricorde' },
+  { ar:'ز', name:'Zayn',  trans:'Z comme "zèbre"',          word:'زَكاة',  wm:'aumône' },
+  { ar:'س', name:'Sīn',   trans:'S comme "soleil"',         word:'سَلام',  wm:'paix' },
+  { ar:'ش', name:'Shīn',  trans:'Ch comme "chat"',          word:'شُكر',   wm:'gratitude' },
+  { ar:'ص', name:'Ṣād',   trans:'S emphatique',             word:'صَلاة',  wm:'prière' },
+  { ar:'ض', name:'Ḍād',   trans:'D emphatique',             word:'ضَوء',   wm:'lumière' },
+  { ar:'ط', name:'Ṭā',    trans:'T emphatique',             word:'طَريق',  wm:'chemin, voie' },
+  { ar:'ظ', name:'Ẓā',    trans:'Dh emphatique',            word:'ظُلم',   wm:'injustice' },
+  { ar:'ع', name:"'Ayn",  trans:'Coup de glotte profond',   word:'عِلم',   wm:'savoir' },
+  { ar:'غ', name:'Ghayn', trans:'R parisien guttural',      word:'غَيب',   wm:'mystère divin' },
+  { ar:'ف', name:'Fā',    trans:'F comme "foi"',            word:'فَتح',   wm:'victoire' },
+  { ar:'ق', name:'Qāf',   trans:'K du fond de la gorge',   word:'قُرآن',  wm:'Coran' },
+  { ar:'ك', name:'Kāf',   trans:'K comme "kafé"',           word:'كِتاب',  wm:'livre' },
+  { ar:'ل', name:'Lām',   trans:'L comme "lumière"',        word:'لَيل',   wm:'nuit' },
+  { ar:'م', name:'Mīm',   trans:'M comme "mère"',           word:'مَسجِد', wm:'mosquée' },
+  { ar:'ن', name:'Nūn',   trans:'N comme "nuit"',           word:'نِعمة',  wm:'bienfait' },
+  { ar:'ه', name:'Hā',    trans:'H aspiré doux',            word:'هُدى',   wm:'guidance' },
+  { ar:'و', name:'Wāw',   trans:'W ou OU long',             word:'وُضوء',  wm:'ablution' },
+  { ar:'ي', name:'Yā',    trans:'Y ou I long',              word:'يَوم',   wm:'jour' },
+];
+
+let state = { unlocked: 3, scores: {}, sessions: 0, streak: 1, lastDate: '' };
+let session = { questions: [], current: 0, correct: 0, answered: false };
+
+function loadState() {
+  try { const s = localStorage.getItem('lem_arabe_v1'); if (s) state = JSON.parse(s); } catch(e) {}
+  // streak logic
+  const today = new Date().toDateString();
+  if (state.lastDate !== today) {
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    if (state.lastDate !== yesterday && state.lastDate !== '') state.streak = 0;
+  }
+}
+function saveState() {
+  state.lastDate = new Date().toDateString();
+  try { localStorage.setItem('lem_arabe_v1', JSON.stringify(state)); } catch(e) {}
+}
+
+function masteredCount() { return Object.values(state.scores).filter(s => s >= 3).length; }
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function refreshHome() {
+  const mastered = masteredCount();
+  document.getElementById('home-mastered').textContent = mastered;
+  document.getElementById('home-total').textContent = state.unlocked;
+  document.getElementById('streak-num').textContent = state.streak;
+  const pct = Math.round((mastered / 28) * 100);
+  document.getElementById('home-pct').textContent = pct;
+  document.getElementById('home-bar').style.width = pct + '%';
+
+  const grid = document.getElementById('home-letter-grid');
+  grid.innerHTML = '';
+  LETTERS.slice(0, Math.min(state.unlocked + 1, 28)).forEach((l, i) => {
+    const score = state.scores[l.ar] || 0;
+    const cls = i >= state.unlocked ? 'locked' : score >= 3 ? 'mastered' : 'learning';
+    grid.innerHTML += `<div class="letter-cell ${cls}"><div class="ar">${l.ar}</div><div class="nm">${l.name}</div></div>`;
+  });
+
+  const mapGrid = document.getElementById('map-grid');
+  mapGrid.innerHTML = '';
+  LETTERS.forEach((l, i) => {
+    const score = state.scores[l.ar] || 0;
+    const cls = i >= state.unlocked ? 'locked' : score >= 3 ? 'mastered' : 'learning';
+    mapGrid.innerHTML += `<div class="letter-cell ${cls}"><div class="ar">${l.ar}</div><div class="nm">${l.name}</div></div>`;
+  });
+}
+
+function buildQuestion(letter, idx) {
+  const type = ['recognize','name','word'][idx % 3];
+  const pool = LETTERS.slice(0, Math.min(state.unlocked + 5, LETTERS.length));
+  const wrong = pool.filter(l => l.ar !== letter.ar).sort(() => Math.random() - 0.5).slice(0, 3);
+  const opts = [...wrong, letter].sort(() => Math.random() - 0.5);
+  if (type === 'recognize') return { type, letter, instruction:'Quelle est cette lettre ?', display:letter.ar, sub:'', opts: opts.map(l => ({ text: l.name + ' · ' + l.trans, val: l.ar })), correct: letter.ar, tag:'Reconnaissance' };
+  if (type === 'name') return { type, letter, instruction:'Retrouve cette lettre en arabe', display: letter.name, sub:'(' + letter.trans + ')', opts: opts.map(l => ({ text: l.ar, val: l.ar, arabic: true })), correct: letter.ar, tag:'Écriture' };
+  return { type, letter, instruction:'Ce mot coranique commence par quelle lettre ?', display: letter.word, sub:'« ' + letter.wm + ' »', opts: opts.map(l => ({ text: l.ar + '  ' + l.name, val: l.ar })), correct: letter.ar, tag:'Mot coranique' };
+}
+
+function buildSession() {
+  const avail = LETTERS.slice(0, state.unlocked);
+  const weighted = [];
+  avail.forEach(l => {
+    const sc = state.scores[l.ar] || 0;
+    const w = sc >= 3 ? 1 : sc === 0 ? 3 : 2;
+    for (let i = 0; i < w; i++) weighted.push(l);
+  });
+  session.questions = Array.from({length:10}, (_, i) => buildQuestion(weighted[Math.floor(Math.random() * weighted.length)], i));
+  session.current = 0; session.correct = 0; session.answered = false;
+}
+
+function startSession() {
+  buildSession();
+  showScreen('quiz-screen');
+  renderQ();
+}
+
+function renderQ() {
+  const q = session.questions[session.current];
+  session.answered = false;
+  document.getElementById('q-counter').textContent = (session.current + 1) + ' / 10';
+  document.getElementById('q-tag').textContent = q.tag;
+  document.getElementById('q-progress').style.width = (session.current * 10) + '%';
+  document.getElementById('q-instruction').textContent = q.instruction;
+  const ar = document.getElementById('q-arabic');
+  ar.textContent = q.display;
+  ar.style.fontSize = q.type === 'name' ? '30px' : '72px';
+  document.getElementById('q-sub').textContent = q.sub;
+  const fb = document.getElementById('feedback-zone');
+  fb.style.display = 'none'; fb.textContent = ''; fb.className = 'feedback';
+  document.getElementById('next-btn').style.display = 'none';
+  const oz = document.getElementById('options-zone');
+  oz.innerHTML = '';
+  q.opts.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    if (opt.arabic) { const s = document.createElement('span'); s.className = 'option-arabic'; s.textContent = opt.text; btn.appendChild(s); }
+    else btn.textContent = opt.text;
+    btn.onclick = () => answer(opt.val, q, btn);
+    oz.appendChild(btn);
+  });
+}
+
+function answer(val, q, btn) {
+  if (session.answered) return;
+  session.answered = true;
+  document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+  const ok = val === q.correct;
+  btn.classList.add(ok ? 'correct' : 'wrong');
+  if (ok) {
+    session.correct++;
+    state.scores[q.letter.ar] = Math.min(5, (state.scores[q.letter.ar] || 0) + 1);
+  } else {
+    state.scores[q.letter.ar] = Math.max(0, (state.scores[q.letter.ar] || 0) - 1);
+    document.querySelectorAll('.option-btn').forEach(b => {
+      if (b.textContent.includes(q.letter.name) || b.textContent.includes(q.letter.ar)) b.classList.add('correct');
+    });
+  }
+  saveState();
+  const fb = document.getElementById('feedback-zone');
+  fb.style.display = 'flex';
+  fb.className = 'feedback ' + (ok ? 'correct' : 'wrong');
+  fb.textContent = ok ? '✓ ' + q.letter.name + ' · ' + q.letter.trans : '✗ C\'était ' + q.letter.name + ' (' + q.letter.ar + ') · ' + q.letter.trans;
+  const nb = document.getElementById('next-btn');
+  nb.style.display = 'block';
+  nb.textContent = session.current === 9 ? 'Voir les résultats ★' : 'Continuer →';
+}
+
+function nextQuestion() {
+  session.current++;
+  if (session.current >= 10) endSession(); else renderQ();
+}
+
+function endSession() {
+  state.sessions++;
+  state.streak = (state.streak || 0) + 1;
+  let unlocked = false;
+  if (state.sessions % 2 === 0 && state.unlocked < 28) { state.unlocked++; unlocked = true; }
+  saveState();
+  refreshHome();
+  document.getElementById('res-score').textContent = session.correct + '/10';
+  document.getElementById('res-mastered').textContent = masteredCount();
+  const pct = session.correct * 10;
+  let icon, title, sub;
+  if (pct >= 90) { icon='🌟'; title='Excellent !'; sub='Tu progresses vite, continue !'; }
+  else if (pct >= 70) { icon='⭐'; title='Bien joué !'; sub='Régularité = réussite.'; }
+  else if (pct >= 50) { icon='💪'; title='Pas mal !'; sub='La répétition fera tout.'; }
+  else { icon='🌱'; title='C\'est un début !'; sub='Ne lâche pas, reviens demain.'; }
+  document.getElementById('result-icon').textContent = icon;
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = sub;
+  const extra = document.getElementById('result-extra');
+  if (unlocked && state.unlocked <= 28) {
+    const nl = LETTERS[state.unlocked - 1];
+    extra.innerHTML = `<div class="unlock-box"><p style="font-size:12px;font-weight:600;color:#3C3489;margin-bottom:8px;">🔓 Nouvelle lettre débloquée !</p><div class="unlock-ar">${nl.ar}</div><div class="unlock-name">${nl.name} · ${nl.trans}</div></div>`;
+  } else {
+    extra.innerHTML = `<div class="card" style="text-align:center;"><p style="font-size:13px;color:#888;">Reviens demain pour continuer ta progression.</p><p style="font-size:15px;font-weight:600;color:#534AB7;margin-top:8px;">${masteredCount()} / 28 lettres maîtrisées</p></div>`;
+  }
+  showScreen('result-screen');
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+loadState();
+refreshHome();
+</script>
+</body>
+</html>
